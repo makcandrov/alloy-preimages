@@ -1,0 +1,25 @@
+[package]
+name = "alloy-preimages"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+repository = "https://github.com/makcandrov/alloy-preimages"
+homepage = "https://github.com/makcandrov/alloy-preimages"
+description = "Traits and types for working with keccak256 preimages."
+license = "MIT OR Apache-2.0"
+keywords = ["alloy", "ethereum", "keccak256", "preimage"]
+
+[dependencies]
+alloy-primitives = { version = "1", default-features = false }
+
+serde = { version = "1", optional = true }
+
+auto_impl = "1"
+quick-impl = "0.2"
+
+[features]
+serde = [
+    "dep:serde",
+    "serde/derive",
+    "alloy-primitives/serde"
+]
