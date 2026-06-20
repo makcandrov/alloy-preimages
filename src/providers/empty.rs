@@ -1,6 +1,6 @@
 use std::convert::Infallible;
 
-use crate::{Image, Preimage, PreimageEntry, PreimagesProvider, PreimagesProviderMut};
+use crate::{Image, Preimage, PreimageEntry, PreimagesProvider, forward_preimages_provider_mut};
 
 /// A zero-sized [`PreimagesProvider`] that never returns any entry.
 ///
@@ -42,32 +42,4 @@ impl PreimagesProvider for EmptyPreimages {
     }
 }
 
-impl PreimagesProviderMut for EmptyPreimages {
-    type Error = Infallible;
-
-    #[inline]
-    fn nearest_lower_preimage_mut(
-        &mut self,
-        _: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        Ok(None)
-    }
-
-    #[inline]
-    fn nearest_upper_preimage_mut(
-        &mut self,
-        _: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        Ok(None)
-    }
-
-    #[inline]
-    fn exact_preimage_mut(&mut self, _: &Image) -> Result<Option<Preimage>, Self::Error> {
-        Ok(None)
-    }
-
-    #[inline]
-    fn is_empty_mut(&mut self) -> Result<bool, Self::Error> {
-        Ok(true)
-    }
-}
+forward_preimages_provider_mut!(EmptyPreimages);

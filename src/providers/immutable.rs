@@ -1,8 +1,8 @@
 use std::{convert::Infallible, ops::Range};
 
 use crate::{
-    Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesProviderMut,
-    providers::InMemoryPreimages,
+    Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider,
+    forward_preimages_provider_mut, providers::InMemoryPreimages,
 };
 
 /// An immutable, read-only in-memory store of keccak256 preimages, backed by a sorted slice and a
@@ -250,35 +250,7 @@ impl PreimagesProvider for ImmutableInMemoryPreimages {
     }
 }
 
-impl PreimagesProviderMut for ImmutableInMemoryPreimages {
-    type Error = Infallible;
-
-    #[inline]
-    fn nearest_lower_preimage_mut(
-        &mut self,
-        image: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        self.nearest_lower_preimage(image)
-    }
-
-    #[inline]
-    fn nearest_upper_preimage_mut(
-        &mut self,
-        image: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        self.nearest_upper_preimage(image)
-    }
-
-    #[inline]
-    fn exact_preimage_mut(&mut self, image: &Image) -> Result<Option<Preimage>, Self::Error> {
-        self.exact_preimage(image)
-    }
-
-    #[inline]
-    fn is_empty_mut(&mut self) -> Result<bool, Self::Error> {
-        self.is_empty()
-    }
-}
+forward_preimages_provider_mut!(ImmutableInMemoryPreimages);
 
 #[cfg(feature = "serde")]
 impl ::serde::Serialize for ImmutableInMemoryPreimages {

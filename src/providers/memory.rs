@@ -7,8 +7,8 @@ use alloy_primitives::keccak256;
 use quick_impl::quick_impl;
 
 use crate::{
-    Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesProviderMut,
-    PreimagesWriterMut,
+    Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesWriterMut,
+    forward_preimages_provider_mut,
 };
 
 /// An in-memory store of keccak256 preimages, backed by a sorted [`BTreeMap`].
@@ -204,35 +204,7 @@ impl PreimagesProvider for InMemoryPreimages {
     }
 }
 
-impl PreimagesProviderMut for InMemoryPreimages {
-    type Error = Infallible;
-
-    #[inline]
-    fn nearest_lower_preimage_mut(
-        &mut self,
-        image: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        self.nearest_lower_preimage(image)
-    }
-
-    #[inline]
-    fn nearest_upper_preimage_mut(
-        &mut self,
-        image: &Image,
-    ) -> Result<Option<PreimageEntry>, Self::Error> {
-        self.nearest_upper_preimage(image)
-    }
-
-    #[inline]
-    fn exact_preimage_mut(&mut self, image: &Image) -> Result<Option<Preimage>, Self::Error> {
-        self.exact_preimage(image)
-    }
-
-    #[inline]
-    fn is_empty_mut(&mut self) -> Result<bool, Self::Error> {
-        self.is_empty()
-    }
-}
+forward_preimages_provider_mut!(InMemoryPreimages);
 
 impl PreimagesWriterMut for InMemoryPreimages {
     type Error = Infallible;

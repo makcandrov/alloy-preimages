@@ -148,3 +148,72 @@ impl<P: PreimagesProvider> PreimagesProviderMut for WrapPreimagesProvider<P> {
         self.0.is_empty()
     }
 }
+
+/// Implements [`PreimagesProviderMut`] for a type that already implements
+/// [`PreimagesProvider`], forwarding each `_mut` method to its shared-reference counterpart.
+///
+/// Use this when you want a read-only provider to satisfy a [`PreimagesProviderMut`] bound
+/// directly, instead of wrapping it in [`WrapPreimagesProvider`]. The forwarding adds no runtime
+/// overhead.
+///
+/// ```ignore
+/// // Plain type or path.
+/// forward_preimages_provider_mut!(MyProvider);
+/// forward_preimages_provider_mut!(my_mod::MyProvider);
+///
+/// // Generic parameters (lifetimes, types, const generics) in square brackets,
+/// // with an optional `where` clause.
+/// forward_preimages_provider_mut!([T] MyProvider<T> where T: PreimagesProvider);
+/// forward_preimages_provider_mut!(['a, T, const N: usize] MyProvider<'a, T, N> where T: Clone);
+/// ```
+#[macro_export]
+macro_rules! forward_preimages_provider_mut {
+    // No generic parameters.
+    ($t:ty $(where $($where:tt)*)?) => {
+        $crate::forward_preimages_provider_mut!(@imp [] $t [$($($where)*)?]);
+    };
+    // Generic parameters in leading square brackets.
+    ([$($generics:tt)*] $t:ty $(where $($where:tt)*)?) => {
+        $crate::forward_preimages_provider_mut!(@imp [$($generics)*] $t [$($($where)*)?]);
+    };
+    // Internal: emit the impl.
+    (@imp [$($generics:tt)*] $t:ty [$($where:tt)*]) => {
+        impl<$($generics)*> $crate::PreimagesProviderMut for $t
+        where
+            $($where)*
+        {
+            type Error = <Self as $crate::PreimagesProvider>::Error;
+
+            #[inline]
+            fn nearest_lower_preimage_mut(
+                &mut self,
+                image: &$crate::Image,
+            ) -> ::core::result::Result<::core::option::Option<$crate::PreimageEntry>, Self::Error>
+            {
+                $crate::PreimagesProvider::nearest_lower_preimage(self, image)
+            }
+
+            #[inline]
+            fn nearest_upper_preimage_mut(
+                &mut self,
+                image: &$crate::Image,
+            ) -> ::core::result::Result<::core::option::Option<$crate::PreimageEntry>, Self::Error>
+            {
+                $crate::PreimagesProvider::nearest_upper_preimage(self, image)
+            }
+
+            #[inline]
+            fn exact_preimage_mut(
+                &mut self,
+                image: &$crate::Image,
+            ) -> ::core::result::Result<::core::option::Option<$crate::Preimage>, Self::Error> {
+                $crate::PreimagesProvider::exact_preimage(self, image)
+            }
+
+            #[inline]
+            fn is_empty_mut(&mut self) -> ::core::result::Result<bool, Self::Error> {
+                $crate::PreimagesProvider::is_empty(self)
+            }
+        }
+    };
+}

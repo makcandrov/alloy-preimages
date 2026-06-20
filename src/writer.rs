@@ -92,3 +92,58 @@ impl<W: PreimagesWriter> PreimagesWriterMut for WrapPreimagesWriter<W> {
         self.0.write_preimage_entry(entry)
     }
 }
+
+/// Implements [`PreimagesWriterMut`] for a type that already implements [`PreimagesWriter`],
+/// forwarding each `_mut` method to its shared-reference counterpart.
+///
+/// Use this when you want a shared writer to satisfy a [`PreimagesWriterMut`] bound directly,
+/// instead of wrapping it in [`WrapPreimagesWriter`]. The forwarding adds no runtime overhead.
+///
+/// ```ignore
+/// // Plain type or path.
+/// forward_preimages_writer_mut!(MyWriter);
+/// forward_preimages_writer_mut!(my_mod::MyWriter);
+///
+/// // Generic parameters (lifetimes, types, const generics) in square brackets,
+/// // with an optional `where` clause.
+/// forward_preimages_writer_mut!([W] MyWriter<W> where W: PreimagesWriter);
+/// forward_preimages_writer_mut!(['a, W, const N: usize] MyWriter<'a, W, N> where W: Clone);
+/// ```
+#[macro_export]
+macro_rules! forward_preimages_writer_mut {
+    // No generic parameters.
+    ($t:ty $(where $($where:tt)*)?) => {
+        $crate::forward_preimages_writer_mut!(@imp [] $t [$($($where)*)?]);
+    };
+    // Generic parameters in leading square brackets.
+    ([$($generics:tt)*] $t:ty $(where $($where:tt)*)?) => {
+        $crate::forward_preimages_writer_mut!(@imp [$($generics)*] $t [$($($where)*)?]);
+    };
+    // Internal: emit the impl.
+    (@imp [$($generics:tt)*] $t:ty [$($where:tt)*]) => {
+        impl<$($generics)*> $crate::PreimagesWriterMut for $t
+        where
+            $($where)*
+        {
+            type Error = <Self as $crate::PreimagesWriter>::Error;
+
+            #[inline]
+            fn write_preimages_mut<'a>(
+                &mut self,
+                preimages: impl ::core::iter::IntoIterator<
+                    Item = impl ::core::convert::Into<$crate::PreimageEntryRef<'a>>,
+                >,
+            ) -> ::core::result::Result<(), Self::Error> {
+                $crate::PreimagesWriter::write_preimages(self, preimages)
+            }
+
+            #[inline]
+            fn write_preimage_entry_mut<'a>(
+                &mut self,
+                entry: impl ::core::convert::Into<$crate::PreimageEntryRef<'a>>,
+            ) -> ::core::result::Result<(), Self::Error> {
+                $crate::PreimagesWriter::write_preimage_entry(self, entry)
+            }
+        }
+    };
+}
