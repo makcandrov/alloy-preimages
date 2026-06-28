@@ -5,11 +5,10 @@ Traits and types for working with keccak256 preimages.
 ## Example
 
 ```rust
-use alloy_preimages::{PreimagesProviderMut, providers::InMemoryPreimages};
-use alloy_primitives::Bytes;
+use alloy_preimages::{Preimage, PreimagesProviderMut, providers::InMemoryPreimages};
 
 let mut db = InMemoryPreimages::new();
-let image = db.insert(Bytes::from_static(b"hello"));
+let image = db.insert(Preimage::from_static(b"hello"));
 
 assert_eq!(db.exact_preimage_mut(&image).unwrap().unwrap().as_ref(), b"hello");
 ```

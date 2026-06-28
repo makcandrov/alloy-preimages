@@ -8,7 +8,7 @@ use quick_impl::quick_impl;
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesWriterMut,
-    forward_preimages_provider_mut, providers::ImmutableInMemoryPreimages,
+    forward_preimages_provider_mut, providers::ImmutablePreimages,
 };
 
 /// An in-memory store of keccak256 preimages, backed by a sorted [`BTreeMap`].
@@ -48,9 +48,9 @@ impl InMemoryPreimages {
         self.preimages.is_empty()
     }
 
-    /// Consumes the store and returns an immutable [`ImmutableInMemoryPreimages`] holding the same
+    /// Consumes the store and returns an immutable [`ImmutablePreimages`] holding the same
     /// entries, trading further mutation for faster lookups.
-    pub fn freeze(self) -> ImmutableInMemoryPreimages {
+    pub fn freeze(self) -> ImmutablePreimages {
         self.into()
     }
 

@@ -23,3 +23,13 @@ serde = [
     "serde/derive",
     "alloy-primitives/serde"
 ]
+
+[[bench]]
+name = "providers"
+harness = false
+
+[profile.maxperf]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+incremental = false

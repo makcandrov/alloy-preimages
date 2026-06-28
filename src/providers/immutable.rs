@@ -8,7 +8,7 @@ use crate::{
 /// An immutable, read-only in-memory store of keccak256 preimages, backed by a sorted slice and a
 /// cached prefix index.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ImmutableInMemoryPreimages {
+pub struct ImmutablePreimages {
     /// Entries sorted ascending by [`Image`], with no two entries sharing an image.
     entries: Box<[PreimageEntry]>,
 
@@ -24,7 +24,7 @@ pub struct ImmutableInMemoryPreimages {
 /// Maximum prefix width, bounded by the 32 bits read from the image's first four bytes.
 const MAX_PREFIX_BITS: u32 = 32;
 
-impl ImmutableInMemoryPreimages {
+impl ImmutablePreimages {
     /// Creates an empty store.
     #[inline]
     #[must_use]
@@ -71,6 +71,16 @@ impl ImmutableInMemoryPreimages {
     /// Returns an iterator of [`PreimageEntryRef`]s over all entries, in ascending image order.
     pub fn iter(&self) -> impl Iterator<Item = PreimageEntryRef<'_>> {
         self.into_iter()
+    }
+
+    /// Builds a store from entries already sorted strictly ascending by image (no duplicate
+    /// images), skipping the sort.
+    ///
+    /// See the crate-level security note: in debug builds this asserts the ordering invariant; in
+    /// release builds it is trusted.
+    #[must_use]
+    pub fn from_sorted_iter_unchecked(iter: impl IntoIterator<Item = PreimageEntry>) -> Self {
+        Self::from_sorted_unchecked(iter.into_iter().collect())
     }
 
     /// Sorts and deduplicates `entries` (keeping one entry per image), producing a valid store.
@@ -172,26 +182,26 @@ fn build_index(entries: &[PreimageEntry], prefix_bits: u32) -> Box<[u32]> {
     index.into_boxed_slice()
 }
 
-impl Default for ImmutableInMemoryPreimages {
+impl Default for ImmutablePreimages {
     #[inline]
     fn default() -> Self {
         Self::from_sorted_unchecked(Box::default())
     }
 }
 
-impl FromIterator<PreimageEntry> for ImmutableInMemoryPreimages {
+impl FromIterator<PreimageEntry> for ImmutablePreimages {
     fn from_iter<T: IntoIterator<Item = PreimageEntry>>(iter: T) -> Self {
         Self::from_unsorted(iter.into_iter().collect())
     }
 }
 
-impl<'a> FromIterator<&'a PreimageEntry> for ImmutableInMemoryPreimages {
+impl<'a> FromIterator<&'a PreimageEntry> for ImmutablePreimages {
     fn from_iter<T: IntoIterator<Item = &'a PreimageEntry>>(iter: T) -> Self {
         iter.into_iter().cloned().collect()
     }
 }
 
-impl From<InMemoryPreimages> for ImmutableInMemoryPreimages {
+impl From<InMemoryPreimages> for ImmutablePreimages {
     /// Converts a mutable store into an immutable one, reusing its ascending order (no re-sort).
     #[inline]
     fn from(preimages: InMemoryPreimages) -> Self {
@@ -199,7 +209,7 @@ impl From<InMemoryPreimages> for ImmutableInMemoryPreimages {
     }
 }
 
-impl IntoIterator for ImmutableInMemoryPreimages {
+impl IntoIterator for ImmutablePreimages {
     type Item = PreimageEntry;
 
     type IntoIter = std::vec::IntoIter<PreimageEntry>;
@@ -209,7 +219,7 @@ impl IntoIterator for ImmutableInMemoryPreimages {
     }
 }
 
-impl<'a> IntoIterator for &'a ImmutableInMemoryPreimages {
+impl<'a> IntoIterator for &'a ImmutablePreimages {
     type Item = PreimageEntryRef<'a>;
 
     type IntoIter = std::iter::Map<
@@ -226,7 +236,7 @@ impl<'a> IntoIterator for &'a ImmutableInMemoryPreimages {
     }
 }
 
-impl PreimagesProvider for ImmutableInMemoryPreimages {
+impl PreimagesProvider for ImmutablePreimages {
     type Error = Infallible;
 
     #[inline]
@@ -250,10 +260,10 @@ impl PreimagesProvider for ImmutableInMemoryPreimages {
     }
 }
 
-forward_preimages_provider_mut!(ImmutableInMemoryPreimages);
+forward_preimages_provider_mut!(ImmutablePreimages);
 
 #[cfg(feature = "serde")]
-impl ::serde::Serialize for ImmutableInMemoryPreimages {
+impl ::serde::Serialize for ImmutablePreimages {
     /// Serializes as a map of `image => preimage`, matching [`InMemoryPreimages`]'s representation.
     fn serialize<S: ::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use ::serde::ser::SerializeMap;
@@ -266,7 +276,7 @@ impl ::serde::Serialize for ImmutableInMemoryPreimages {
 }
 
 #[cfg(feature = "serde")]
-impl<'de> ::serde::Deserialize<'de> for ImmutableInMemoryPreimages {
+impl<'de> ::serde::Deserialize<'de> for ImmutablePreimages {
     /// Deserializes from a map of `image => preimage`, matching [`InMemoryPreimages`]. The map's
     /// keys are already sorted and unique, so the entries need no re-sorting.
     fn deserialize<D: ::serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -288,7 +298,7 @@ mod tests {
 
     use super::*;
 
-    fn store() -> ImmutableInMemoryPreimages {
+    fn store() -> ImmutablePreimages {
         // Insert out of order and with a duplicate to exercise sorting and deduplication.
         [b"hello".as_slice(), b"world", b"foo", b"hello"]
             .into_iter()
@@ -387,7 +397,7 @@ mod tests {
 
     #[test]
     fn empty_store() {
-        let store = ImmutableInMemoryPreimages::new();
+        let store = ImmutablePreimages::new();
         assert!(store.is_empty());
         assert!(PreimagesProvider::is_empty(&store).unwrap());
         assert!(store.nearest_lower_preimage(&B256::ZERO).unwrap().is_none());
@@ -411,7 +421,7 @@ mod tests {
         for _ in 0..2000 {
             reference.insert(Bytes::copy_from_slice(&next().to_be_bytes()));
         }
-        let store = ImmutableInMemoryPreimages::from(reference.clone());
+        let store = ImmutablePreimages::from(reference.clone());
         assert!(
             store.prefix_bits() > 0,
             "index should span multiple buckets"
@@ -445,7 +455,7 @@ mod tests {
         let hello = db.insert(Bytes::from_static(b"hello"));
         let world = db.insert(Bytes::from_static(b"world"));
 
-        let immutable = ImmutableInMemoryPreimages::from(db);
+        let immutable = ImmutablePreimages::from(db);
         assert_eq!(immutable.len(), 2);
         assert_eq!(
             immutable.exact_preimage(&hello).unwrap(),
