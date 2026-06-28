@@ -8,7 +8,7 @@ use quick_impl::quick_impl;
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesWriterMut,
-    forward_preimages_provider_mut,
+    forward_preimages_provider_mut, providers::ImmutableInMemoryPreimages,
 };
 
 /// An in-memory store of keccak256 preimages, backed by a sorted [`BTreeMap`].
@@ -46,6 +46,12 @@ impl InMemoryPreimages {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.preimages.is_empty()
+    }
+
+    /// Consumes the store and returns an immutable [`ImmutableInMemoryPreimages`] holding the same
+    /// entries, trading further mutation for faster lookups.
+    pub fn freeze(self) -> ImmutableInMemoryPreimages {
+        self.into()
     }
 
     /// Hashes `preimage` with keccak256, inserts the resulting entry, and returns its [`Image`].
@@ -105,6 +111,16 @@ impl InMemoryPreimages {
                 true
             }
         }
+    }
+
+    /// Returns `true` if the store holds an entry for `image`.
+    pub fn contains(&self, image: &Image) -> bool {
+        self.preimages.contains_key(image)
+    }
+
+    /// Removes the entry for `image`, returning its preimage if one was present.
+    pub fn remove(&mut self, image: &Image) -> Option<Preimage> {
+        self.preimages.remove(image)
     }
 
     /// Builds a store from `(image, preimage)` pairs without verifying their keccak256 invariants.
