@@ -31,9 +31,6 @@ pub trait PreimagesProvider {
     fn nearest_upper_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error>;
 
     /// Returns the preimage for an exact `image` match, or `None` if the image is not present.
-    ///
-    /// The default implementation delegates to [`nearest_lower_preimage`](Self::nearest_lower_preimage)
-    /// and checks for an exact match.
     #[inline]
     fn exact_preimage(&self, image: &Image) -> Result<Option<Preimage>, Self::Error> {
         if let Some(entry) = self.nearest_lower_preimage(image)? {
@@ -44,9 +41,6 @@ pub trait PreimagesProvider {
     }
 
     /// Returns `true` if the provider contains no preimage entries.
-    ///
-    /// The default implementation delegates to
-    /// [`nearest_upper_preimage`](Self::nearest_upper_preimage) starting from `Image::ZERO`.
     #[inline]
     fn is_empty(&self) -> Result<bool, Self::Error> {
         Ok(self.nearest_upper_preimage(&Image::ZERO)?.is_none())
@@ -77,10 +71,6 @@ pub trait PreimagesProviderMut {
     ) -> Result<Option<PreimageEntry>, Self::Error>;
 
     /// Returns the preimage for an exact `image` match, or `None` if the image is not present.
-    ///
-    /// The default implementation delegates to
-    /// [`nearest_lower_preimage_mut`](Self::nearest_lower_preimage_mut) and checks for an exact
-    /// match.
     #[inline]
     fn exact_preimage_mut(&mut self, image: &Image) -> Result<Option<Preimage>, Self::Error> {
         if let Some(preimage) = self.nearest_lower_preimage_mut(image)? {
@@ -91,10 +81,6 @@ pub trait PreimagesProviderMut {
     }
 
     /// Returns `true` if the provider contains no preimage entries.
-    ///
-    /// The default implementation delegates to
-    /// [`nearest_upper_preimage_mut`](Self::nearest_upper_preimage_mut) starting from
-    /// `Image::ZERO`.
     #[inline]
     fn is_empty_mut(&mut self) -> Result<bool, Self::Error> {
         Ok(self.nearest_upper_preimage_mut(&Image::ZERO)?.is_none())

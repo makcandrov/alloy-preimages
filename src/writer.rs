@@ -20,8 +20,6 @@ pub trait PreimagesWriter {
     ) -> Result<(), Self::Error>;
 
     /// Persists a single preimage entry.
-    ///
-    /// The default implementation delegates to [`write_preimages`](Self::write_preimages).
     #[inline]
     fn write_preimage_entry<'a>(
         &self,
@@ -45,8 +43,6 @@ pub trait PreimagesWriterMut {
     ) -> Result<(), Self::Error>;
 
     /// Persists a single preimage entry.
-    ///
-    /// The default implementation delegates to [`write_preimages_mut`](Self::write_preimages_mut).
     #[inline]
     fn write_preimage_entry_mut<'a>(
         &mut self,
