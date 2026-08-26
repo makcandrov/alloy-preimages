@@ -56,6 +56,15 @@ impl PreimageEntry {
         Self { image, preimage }
     }
 
+    /// Creates a new entry from a pre-computed `(image, preimage)` pair.
+    ///
+    /// In debug builds, asserts that `image == keccak256(preimage)`.
+    #[inline]
+    #[must_use]
+    pub fn from_parts_unchecked((image, preimage): (Image, Preimage)) -> Self {
+        Self::new_unchecked(image, preimage)
+    }
+
     /// Returns the keccak256 hash by value.
     #[inline]
     #[must_use]
@@ -242,6 +251,15 @@ impl<'a> PreimageEntryRef<'a> {
     pub fn new_unchecked(image: &'a Image, preimage: &'a Preimage) -> Self {
         debug_assert_eq!(*image, keccak256(preimage));
         PreimageEntryRef { image, preimage }
+    }
+
+    /// Creates a new ref entry from a pre-computed `(image, preimage)` pair.
+    ///
+    /// In debug builds, asserts that `image == keccak256(preimage)`.
+    #[inline]
+    #[must_use]
+    pub fn from_parts_unchecked((image, preimage): (&'a Image, &'a Preimage)) -> Self {
+        Self::new_unchecked(image, preimage)
     }
 
     /// Returns the keccak256 hash by value.
