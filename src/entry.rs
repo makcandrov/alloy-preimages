@@ -272,14 +272,14 @@ impl<'a> PreimageEntryRef<'a> {
     /// Returns a reference to the keccak256 hash.
     #[inline]
     #[must_use]
-    pub const fn image_ref(&self) -> &Image {
+    pub const fn image_ref(&self) -> &'a Image {
         self.image
     }
 
     /// Returns a reference to the preimage bytes.
     #[inline]
     #[must_use]
-    pub const fn preimage(&self) -> &Preimage {
+    pub const fn preimage(&self) -> &'a Preimage {
         self.preimage
     }
 
