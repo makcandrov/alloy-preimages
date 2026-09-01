@@ -1,10 +1,10 @@
-use std::convert::Infallible;
+use core::convert::Infallible;
 
 use crate::{Image, Preimage, PreimageEntry, PreimagesProvider, forward_preimages_provider_mut};
 
 /// A zero-sized [`PreimagesProvider`] that never returns any entry.
 ///
-/// Useful as a placeholder or as the base of a recorder when no fallback lookup is desired.
+/// Useful as a placeholder or as the base of a recording adapter when no fallback lookup is desired.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "serde", derive(::serde::Serialize, ::serde::Deserialize))]
 pub struct EmptyPreimages;

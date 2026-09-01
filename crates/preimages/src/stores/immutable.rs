@@ -1,8 +1,9 @@
-use std::{convert::Infallible, ops::Range};
+use alloc::{boxed::Box, vec::Vec};
+use core::{convert::Infallible, ops::Range};
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider,
-    forward_preimages_provider_mut, providers::InMemoryPreimages,
+    forward_preimages_provider_mut, stores::InMemoryPreimages,
 };
 
 /// An immutable, read-only in-memory store of keccak256 preimages, backed by a sorted slice and a
@@ -212,7 +213,7 @@ impl From<InMemoryPreimages> for ImmutablePreimages {
 impl IntoIterator for ImmutablePreimages {
     type Item = PreimageEntry;
 
-    type IntoIter = std::vec::IntoIter<PreimageEntry>;
+    type IntoIter = alloc::vec::IntoIter<PreimageEntry>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.entries.into_vec().into_iter()
@@ -222,8 +223,8 @@ impl IntoIterator for ImmutablePreimages {
 impl<'a> IntoIterator for &'a ImmutablePreimages {
     type Item = PreimageEntryRef<'a>;
 
-    type IntoIter = std::iter::Map<
-        std::slice::Iter<'a, PreimageEntry>,
+    type IntoIter = core::iter::Map<
+        core::slice::Iter<'a, PreimageEntry>,
         for<'b> fn(&'b PreimageEntry) -> PreimageEntryRef<'b>,
     >;
 
@@ -281,7 +282,7 @@ impl<'de> ::serde::Deserialize<'de> for ImmutablePreimages {
     /// keys are already sorted and unique, so the entries need no re-sorting.
     fn deserialize<D: ::serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let map =
-            <std::collections::BTreeMap<Image, Preimage> as ::serde::Deserialize>::deserialize(
+            <alloc::collections::BTreeMap<Image, Preimage> as ::serde::Deserialize>::deserialize(
                 deserializer,
             )?;
         Ok(Self::from_sorted_unchecked(

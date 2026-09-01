@@ -1,5 +1,4 @@
-use std::borrow::Borrow;
-use std::cmp::Ordering;
+use core::{borrow::Borrow, cmp::Ordering};
 
 use alloy_primitives::{B256, Bytes, KECCAK256_EMPTY, U256, keccak256};
 
@@ -24,7 +23,7 @@ impl PreimageEntry {
     ///
     /// ```rust
     /// # use ::alloy_primitives::keccak256;
-    /// # use ::alloy_preimages::PreimageEntry;
+    /// # use ::alloy_preimages_core::PreimageEntry;
     /// const EMPTY: PreimageEntry = PreimageEntry::empty();
     /// assert_eq!(EMPTY.image(), keccak256(&[]));
     /// assert!(EMPTY.preimage().is_empty());
@@ -146,8 +145,8 @@ impl Default for PreimageEntry {
     }
 }
 
-impl std::fmt::Display for PreimageEntry {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for PreimageEntry {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{} => {}", self.image, self.preimage)
     }
 }
@@ -226,7 +225,7 @@ impl PreimageEntryRef<'static> {
     ///
     /// ```rust
     /// # use ::alloy_primitives::keccak256;
-    /// # use ::alloy_preimages::PreimageEntryRef;
+    /// # use ::alloy_preimages_core::PreimageEntryRef;
     /// let empty = PreimageEntryRef::empty();
     /// assert_eq!(empty.image(), keccak256(&[]));
     /// assert!(empty.preimage().is_empty());
@@ -326,8 +325,8 @@ impl Default for PreimageEntryRef<'static> {
     }
 }
 
-impl std::fmt::Display for PreimageEntryRef<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for PreimageEntryRef<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{} => {}", self.image, self.preimage)
     }
 }

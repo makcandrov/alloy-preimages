@@ -1,0 +1,23 @@
+[package]
+name = "alloy-preimages-core"
+description = "Types and traits for working with keccak256 preimages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+license.workspace = true
+keywords.workspace = true
+
+[dependencies]
+alloy-primitives.workspace = true
+
+serde = { workspace = true, optional = true }
+
+auto_impl.workspace = true
+quick-impl.workspace = true
+
+[features]
+default = ["std"]
+std = ["alloy-primitives/std", "serde?/std"]
+serde = ["dep:serde", "serde/derive", "serde/alloc", "alloy-primitives/serde"]

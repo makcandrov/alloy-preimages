@@ -1,4 +1,4 @@
-use std::{error::Error, iter::once};
+use core::{error::Error, iter::once};
 
 use quick_impl::quick_impl;
 

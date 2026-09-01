@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicUsize, Ordering};
 
 use quick_impl::quick_impl;
 
@@ -17,13 +17,14 @@ use crate::{Image, PreimageEntry, PreimagesProvider, PreimagesProviderMut, WrapP
 #[derive(Debug)]
 #[quick_impl]
 #[cfg_attr(feature = "serde", derive(::serde::Serialize, ::serde::Deserialize))]
-pub struct PreimagesCounter<P> {
+pub struct CountingProvider<P> {
     #[quick_impl(pub get = "{}", pub get_mut = "{}_mut", pub into)]
     provider: P,
+    #[cfg_attr(feature = "serde", serde(skip))]
     accesses: AtomicUsize,
 }
 
-impl<P: PreimagesProviderMut> PreimagesCounter<P> {
+impl<P: PreimagesProviderMut> CountingProvider<P> {
     /// Wraps the given [`PreimagesProviderMut`] with an access counter initialized to zero.
     #[inline]
     #[must_use]
@@ -35,7 +36,7 @@ impl<P: PreimagesProviderMut> PreimagesCounter<P> {
     }
 }
 
-impl<P: PreimagesProvider> PreimagesCounter<WrapPreimagesProvider<P>> {
+impl<P: PreimagesProvider> CountingProvider<WrapPreimagesProvider<P>> {
     /// Wraps the given [`PreimagesProvider`] via [`WrapPreimagesProvider`] with an access counter
     /// initialized to zero.
     #[inline]
@@ -48,7 +49,7 @@ impl<P: PreimagesProvider> PreimagesCounter<WrapPreimagesProvider<P>> {
     }
 }
 
-impl<P> PreimagesCounter<P> {
+impl<P> CountingProvider<P> {
     /// Returns the number of lookups forwarded to the inner provider so far.
     ///
     /// The counter uses [`Ordering::Relaxed`], so concurrent readers may observe increments out
@@ -72,7 +73,7 @@ impl<P> PreimagesCounter<P> {
     }
 }
 
-impl<P: PreimagesProvider> PreimagesProvider for PreimagesCounter<P> {
+impl<P: PreimagesProvider> PreimagesProvider for CountingProvider<P> {
     type Error = P::Error;
 
     fn nearest_lower_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error> {
@@ -86,7 +87,7 @@ impl<P: PreimagesProvider> PreimagesProvider for PreimagesCounter<P> {
     }
 }
 
-impl<P: PreimagesProviderMut> PreimagesProviderMut for PreimagesCounter<P> {
+impl<P: PreimagesProviderMut> PreimagesProviderMut for CountingProvider<P> {
     type Error = P::Error;
 
     fn nearest_lower_preimage_mut(
@@ -111,7 +112,7 @@ mod tests {
     use alloy_primitives::{B256, Bytes};
 
     use super::*;
-    use crate::providers::InMemoryPreimages;
+    use crate::stores::InMemoryPreimages;
 
     fn fixture() -> InMemoryPreimages {
         let mut db = InMemoryPreimages::new();
@@ -122,7 +123,7 @@ mod tests {
 
     #[test]
     fn counts_shared_lookups() {
-        let counter = PreimagesCounter::new_mut(fixture());
+        let counter = CountingProvider::new_mut(fixture());
         assert_eq!(counter.accesses(), 0);
 
         let _ = counter.nearest_lower_preimage(&B256::ZERO).unwrap();
@@ -132,7 +133,7 @@ mod tests {
 
     #[test]
     fn counts_mut_lookups() {
-        let mut counter = PreimagesCounter::new_mut(fixture());
+        let mut counter = CountingProvider::new_mut(fixture());
 
         let _ = counter.nearest_lower_preimage_mut(&B256::ZERO).unwrap();
         let _ = counter.nearest_upper_preimage_mut(&B256::ZERO).unwrap();
@@ -141,7 +142,7 @@ mod tests {
 
     #[test]
     fn reset_clears_count() {
-        let counter = PreimagesCounter::new_mut(fixture());
+        let counter = CountingProvider::new_mut(fixture());
         let _ = counter.nearest_lower_preimage(&B256::ZERO).unwrap();
         assert_eq!(counter.accesses(), 1);
 
@@ -155,7 +156,7 @@ mod tests {
     #[test]
     fn into_provider_returns_inner() {
         let db = fixture();
-        let counter = PreimagesCounter::new_mut(db.clone());
+        let counter = CountingProvider::new_mut(db.clone());
         let _ = counter.nearest_lower_preimage(&B256::ZERO).unwrap();
         let inner = counter.into_provider();
         assert_eq!(inner, db);

@@ -2,7 +2,7 @@ use quick_impl::quick_impl;
 
 use crate::{
     Image, PreimageEntry, PreimagesProvider, PreimagesProviderMut, WrapPreimagesProvider,
-    providers::InMemoryPreimages,
+    stores::InMemoryPreimages,
 };
 
 /// A wrapper that records every entry returned by the inner provider.
@@ -16,7 +16,7 @@ use crate::{
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 #[quick_impl]
 #[cfg_attr(feature = "serde", derive(::serde::Serialize, ::serde::Deserialize))]
-pub struct PreimagesRecorder<P> {
+pub struct RecordingProvider<P> {
     #[quick_impl(pub get = "{}", pub get_mut = "{}_mut", pub into)]
     provider: P,
 
@@ -24,7 +24,7 @@ pub struct PreimagesRecorder<P> {
     recorded: InMemoryPreimages,
 }
 
-impl<P: PreimagesProviderMut> PreimagesRecorder<P> {
+impl<P: PreimagesProviderMut> RecordingProvider<P> {
     /// Wraps the given [`PreimagesProviderMut`], starting with an empty recording store.
     #[inline]
     #[must_use]
@@ -36,7 +36,7 @@ impl<P: PreimagesProviderMut> PreimagesRecorder<P> {
     }
 }
 
-impl<P: PreimagesProvider> PreimagesRecorder<WrapPreimagesProvider<P>> {
+impl<P: PreimagesProvider> RecordingProvider<WrapPreimagesProvider<P>> {
     /// Wraps the given [`PreimagesProvider`] via [`WrapPreimagesProvider`], starting with an
     /// empty recording store.
     #[inline]
@@ -49,7 +49,7 @@ impl<P: PreimagesProvider> PreimagesRecorder<WrapPreimagesProvider<P>> {
     }
 }
 
-impl<P: PreimagesProviderMut> PreimagesProviderMut for PreimagesRecorder<P> {
+impl<P: PreimagesProviderMut> PreimagesProviderMut for RecordingProvider<P> {
     type Error = P::Error;
 
     fn nearest_lower_preimage_mut(
@@ -82,7 +82,7 @@ mod tests {
     use alloy_primitives::{B256, Bytes};
 
     use super::*;
-    use crate::{WrapPreimagesProvider, providers::EmptyPreimages};
+    use crate::{EmptyPreimages, WrapPreimagesProvider};
 
     fn fixture() -> (InMemoryPreimages, B256, B256) {
         let mut db = InMemoryPreimages::new();
@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn records_returned_entries() {
         let (db, a, b) = fixture();
-        let mut recorder = PreimagesRecorder::new_mut(WrapPreimagesProvider(&db));
+        let mut recorder = RecordingProvider::new_mut(WrapPreimagesProvider(&db));
 
         let _ = recorder.nearest_lower_preimage_mut(&a).unwrap();
         let _ = recorder.nearest_lower_preimage_mut(&b).unwrap();
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn skips_recording_on_miss() {
-        let recorder = PreimagesRecorder::new_mut(EmptyPreimages);
+        let recorder = RecordingProvider::new_mut(EmptyPreimages);
         let mut recorder = recorder;
 
         let result = recorder.nearest_lower_preimage_mut(&B256::ZERO).unwrap();
@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn deduplicates_repeated_lookups() {
         let (db, a, _) = fixture();
-        let mut recorder = PreimagesRecorder::new_mut(WrapPreimagesProvider(&db));
+        let mut recorder = RecordingProvider::new_mut(WrapPreimagesProvider(&db));
 
         for _ in 0..5 {
             let _ = recorder.nearest_lower_preimage_mut(&a).unwrap();
@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn take_recorded_resets_to_empty() {
         let (db, a, _) = fixture();
-        let mut recorder = PreimagesRecorder::new_mut(WrapPreimagesProvider(&db));
+        let mut recorder = RecordingProvider::new_mut(WrapPreimagesProvider(&db));
 
         let _ = recorder.nearest_lower_preimage_mut(&a).unwrap();
         let taken = recorder.take_recorded();

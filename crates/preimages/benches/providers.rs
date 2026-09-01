@@ -20,16 +20,12 @@ use std::{
 
 use alloy_preimages::{
     Image, PreimageEntry, PreimagesProvider, PreimagesWriterMut,
-    providers::{ImmutablePreimages, InMemoryPreimages, TieredPreimages},
+    stores::{ImmutablePreimages, InMemoryPreimages, TieredPreimages},
 };
 use alloy_primitives::{Bytes, keccak256};
 
 /// Column order for every table. Add new implementations here.
-const IMPLS: &[&str] = &[
-    "InMemoryPreimages",
-    "ImmutablePreimages",
-    "TieredPreimages",
-];
+const IMPLS: &[&str] = &["InMemoryPreimages", "ImmutablePreimages", "TieredPreimages"];
 
 /// Store sizes (number of entries) probed by each benchmark, smallest to largest.
 ///
@@ -61,7 +57,11 @@ const WRITER_METHODS: &[&str] = &["write_preimages", "write_preimage_entry"];
 type Table = HashMap<(&'static str, usize, &'static str), Duration>;
 
 fn main() {
-    eprintln!("Building {} datasets (largest: {} entries)...", SIZES.len(), group_digits(*SIZES.last().unwrap()));
+    eprintln!(
+        "Building {} datasets (largest: {} entries)...",
+        SIZES.len(),
+        group_digits(*SIZES.last().unwrap())
+    );
     let datasets: Vec<Dataset> = SIZES
         .iter()
         .map(|&n| {
@@ -74,11 +74,7 @@ fn main() {
 
     // --- Register implementations under test ---------------------------------
     bench_provider::<InMemoryPreimages>("InMemoryPreimages", &datasets, &mut table);
-    bench_provider::<ImmutablePreimages>(
-        "ImmutablePreimages",
-        &datasets,
-        &mut table,
-    );
+    bench_provider::<ImmutablePreimages>("ImmutablePreimages", &datasets, &mut table);
     bench_provider::<TieredPreimages>("TieredPreimages", &datasets, &mut table);
 
     bench_writer::<InMemoryPreimages>("InMemoryPreimages", &datasets, &mut table);
@@ -139,7 +135,10 @@ where
         table.insert(("nearest_upper_preimage", data.size, name), upper);
         table.insert(("exact_preimage", data.size, name), exact);
         table.insert(("is_empty", data.size, name), empty);
-        eprintln!("[provider] {name}: {} entries done", group_digits(data.size));
+        eprintln!(
+            "[provider] {name}: {} entries done",
+            group_digits(data.size)
+        );
     }
     eprintln!("[provider] {name}: finished in {:.1?}\n", start.elapsed());
 }

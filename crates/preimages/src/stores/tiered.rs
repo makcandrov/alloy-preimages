@@ -1,19 +1,21 @@
-use std::{cmp::Ordering, convert::Infallible};
+use alloc::vec::Vec;
+use core::{cmp::Ordering, convert::Infallible};
 
 use alloy_primitives::U256;
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesWriterMut,
     forward_preimages_provider_mut,
-    providers::{ImmutablePreimages, InMemoryPreimages},
+    stores::{ImmutablePreimages, InMemoryPreimages},
 };
 
 /// Default number of buffered entries that triggers a freeze.
 ///
-/// At this size a [`BTreeMap`](std::collections::BTreeMap)-backed lookup costs roughly 100ns, so
+/// At this size a [`BTreeMap`](alloc::collections::BTreeMap)-backed lookup costs roughly 100ns, so
 /// the buffer is folded into the frozen tier before it grows slower than that.
 pub const DEFAULT_FREEZE_THRESHOLD: usize = 65_536;
 
+/// Default `safety_distance`: frozen-tier answers within `2^64` of the query skip the buffer.
 pub const DEFAULT_SAFETY_DISTANCE: U256 = U256::from_limbs([u64::MAX, 0, 0, 0]);
 
 /// A two-tier provider that keeps lookups fast as it grows.
@@ -118,7 +120,7 @@ impl TieredPreimages {
         if self.buffer.is_empty() {
             return;
         }
-        let buffer = std::mem::take(&mut self.buffer);
+        let buffer = core::mem::take(&mut self.buffer);
         let merged = merge_sorted(self.frozen.as_slice(), buffer);
         self.frozen = ImmutablePreimages::from_sorted_iter_unchecked(merged);
     }

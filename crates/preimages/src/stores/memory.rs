@@ -1,14 +1,12 @@
-use std::{
-    collections::{BTreeMap, btree_map},
-    convert::Infallible,
-};
+use alloc::collections::{BTreeMap, btree_map};
+use core::convert::Infallible;
 
 use alloy_primitives::keccak256;
 use quick_impl::quick_impl;
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesWriterMut,
-    forward_preimages_provider_mut, providers::ImmutablePreimages,
+    forward_preimages_provider_mut, stores::ImmutablePreimages,
 };
 
 /// An in-memory store of keccak256 preimages, backed by a sorted [`BTreeMap`].
@@ -157,7 +155,7 @@ impl<'a> FromIterator<&'a PreimageEntry> for InMemoryPreimages {
 impl IntoIterator for InMemoryPreimages {
     type Item = PreimageEntry;
 
-    type IntoIter = std::iter::Map<
+    type IntoIter = core::iter::Map<
         btree_map::IntoIter<Image, Preimage>,
         fn((Image, Preimage)) -> PreimageEntry,
     >;
@@ -174,7 +172,7 @@ impl IntoIterator for InMemoryPreimages {
 impl<'a> IntoIterator for &'a InMemoryPreimages {
     type Item = PreimageEntryRef<'a>;
 
-    type IntoIter = std::iter::Map<
+    type IntoIter = core::iter::Map<
         btree_map::Iter<'a, Image, Preimage>,
         for<'b> fn((&'b Image, &'b Preimage)) -> PreimageEntryRef<'b>,
     >;

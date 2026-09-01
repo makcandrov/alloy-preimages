@@ -1,4 +1,5 @@
-use std::error::Error;
+use alloc::boxed::Box;
+use core::error::Error;
 
 use quick_impl::quick_impl;
 
