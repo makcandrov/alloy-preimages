@@ -1,5 +1,5 @@
 use alloc::{boxed::Box, vec::Vec};
-use core::{convert::Infallible, ops::Range};
+use core::ops::Range;
 
 use crate::{
     Image, Preimage, PreimageEntry, PreimageEntryRef, PreimagesProvider,
@@ -238,7 +238,7 @@ impl<'a> IntoIterator for &'a ImmutablePreimages {
 }
 
 impl PreimagesProvider for ImmutablePreimages {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline]
     fn nearest_lower_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error> {

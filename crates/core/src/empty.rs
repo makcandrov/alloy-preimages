@@ -1,5 +1,3 @@
-use core::convert::Infallible;
-
 use crate::{Image, Preimage, PreimageEntry, PreimagesProvider, forward_preimages_provider_mut};
 
 /// A zero-sized [`PreimagesProvider`] that never returns any entry.
@@ -19,7 +17,7 @@ impl EmptyPreimages {
 }
 
 impl PreimagesProvider for EmptyPreimages {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline]
     fn nearest_lower_preimage(&self, _: &Image) -> Result<Option<PreimageEntry>, Self::Error> {

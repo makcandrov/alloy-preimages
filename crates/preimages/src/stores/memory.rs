@@ -1,5 +1,4 @@
 use alloc::collections::{BTreeMap, btree_map};
-use core::convert::Infallible;
 
 use alloy_primitives::keccak256;
 use quick_impl::quick_impl;
@@ -187,7 +186,7 @@ impl<'a> IntoIterator for &'a InMemoryPreimages {
 }
 
 impl PreimagesProvider for InMemoryPreimages {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline]
     fn nearest_lower_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error> {
@@ -221,7 +220,7 @@ impl PreimagesProvider for InMemoryPreimages {
 forward_preimages_provider_mut!(InMemoryPreimages);
 
 impl PreimagesWriterMut for InMemoryPreimages {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline]
     fn write_preimages_mut<'a>(

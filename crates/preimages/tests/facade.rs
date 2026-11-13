@@ -2,8 +2,6 @@
 //! on `alloy-preimages-core` directly — in particular the `forward_*` macros, whose expansion
 //! names the defining crate.
 
-use core::convert::Infallible;
-
 use alloy_preimages::{
     Image, PreimageEntry, PreimageEntryRef, PreimagesProvider, PreimagesProviderMut,
     PreimagesWriter, PreimagesWriterMut, forward_preimages_provider_mut,
@@ -15,7 +13,7 @@ use alloy_primitives::Bytes;
 struct Downstream(InMemoryPreimages);
 
 impl PreimagesProvider for Downstream {
-    type Error = Infallible;
+    type Error = !;
 
     fn nearest_lower_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error> {
         self.0.nearest_lower_preimage(image)
@@ -31,7 +29,7 @@ forward_preimages_provider_mut!(Downstream);
 struct DownstreamWriter;
 
 impl PreimagesWriter for DownstreamWriter {
-    type Error = Infallible;
+    type Error = !;
 
     fn write_preimages<'a>(
         &self,

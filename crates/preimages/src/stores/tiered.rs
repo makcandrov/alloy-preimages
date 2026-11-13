@@ -1,5 +1,5 @@
 use alloc::vec::Vec;
-use core::{cmp::Ordering, convert::Infallible};
+use core::cmp::Ordering;
 
 use alloy_primitives::U256;
 
@@ -185,7 +185,7 @@ impl Default for TieredPreimages {
 }
 
 impl PreimagesProvider for TieredPreimages {
-    type Error = Infallible;
+    type Error = !;
 
     fn nearest_lower_preimage(&self, image: &Image) -> Result<Option<PreimageEntry>, Self::Error> {
         let frozen = self.frozen.nearest_lower_preimage(image)?;
@@ -226,7 +226,7 @@ impl PreimagesProvider for TieredPreimages {
 forward_preimages_provider_mut!(TieredPreimages);
 
 impl PreimagesWriterMut for TieredPreimages {
-    type Error = Infallible;
+    type Error = !;
 
     fn write_preimages_mut<'a>(
         &mut self,
